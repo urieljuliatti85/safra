@@ -111,11 +111,11 @@ class ScheduleTest < ActionDispatch::IntegrationTest
     assert(plan.items.any? { |item| item.breakdown.any? { |b| b.delivery_date == line.delivery_date && b.quantity == line.quantity } })
   end
 
-  test "dia de execução depois da entrega não grava" do
+  test "dia de execução fora da semana do pedido não grava" do
     line = processed_line_on(Date.new(2026, 10, 14))
-    patch schedule_execution_path(line, date: "2026-10-13"), params: { execution_date: "2026-10-15" }
+    patch schedule_execution_path(line, date: "2026-10-13"), params: { execution_date: "2026-10-19" }
     follow_redirect!
-    assert_match "deve ser a véspera da entrega ou o próprio dia da entrega", response.body
+    assert_match "deve ser um dia da semana do pedido", response.body
     assert_nil line.reload.execution_date
   end
 

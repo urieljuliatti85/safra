@@ -38,26 +38,19 @@ class OrderImportsTest < ActionDispatch::IntegrationTest
     assert_select "button", /Importar no pedido/
   end
 
-  test "a caixa das 48 h só aparece quando a importação muda quantidade já pedida a menos de 48 h da entrega" do
+  test "prazo em aberto: a importação não pede a caixa das 48 h" do
     upload("pedido_com_unidade.xlsx", "hnorte")
     follow_redirect!
-    assert_select "input[name=late_confirmed]", count: 0
-
     travel_to Time.zone.local(2026, 10, 19, 9) do
       get request.path
-      assert_select "input[name=late_confirmed]", count: 1
-      assert_match "Muda quantidade a menos de 48 h da entrega:", response.body
+      assert_select "input[name=late_confirmed]", count: 0
     end
   end
 
-  test "a grade só mostra a caixa das 48 h com entrega a menos de 48 h" do
-    get orders_path(customer: "hnorte", week: "2026-10-12")
-    assert_select "input[name=late_confirmed]", count: 0
-
+  test "prazo em aberto: a grade não pede a caixa das 48 h" do
     travel_to Time.zone.local(2026, 10, 12, 10) do
       get orders_path(customer: "hnorte", week: "2026-10-12")
-      assert_select "input[name=late_confirmed]", count: 1
-      assert_match "14/10", response.body
+      assert_select "input[name=late_confirmed]", count: 0
     end
   end
 
