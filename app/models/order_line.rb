@@ -23,8 +23,8 @@ class OrderLine < ApplicationRecord
   validates :actual_kg, numericality: { greater_than_or_equal_to: 0, less_than: MAX_QUANTITY }, allow_nil: true
   validate :execution_date_before_delivery
 
-  # Até quantos dias antes da entrega o item pode ser adiantado.
-  EXECUTION_DAYS = 6
+  # Só a véspera e o dia da entrega estão confirmados. Adiantar mais dias depende da pergunta 3.23 (docs/duvidas.md).
+  EXECUTION_DAYS = 1
 
   # Dia de execução (esteira simplificada, passo 4): o que o Gerente de Produção escolheu ou, sem escolha, o dia padrão.
   # A Planilha de Produção e a compra seguem esse dia.
@@ -34,7 +34,7 @@ class OrderLine < ApplicationRecord
   # próprio dia da entrega. Os ingredientes de uma mistura seguem o dia do item da mistura.
   def default_execution_on = product&.prepared_on_delivery_day? ? delivery_date : delivery_date - 1
 
-  # Os dias que o Gerente de Produção pode escolher: da entrega até EXECUTION_DAYS dias antes.
+  # Os dias que o Gerente de Produção pode escolher: da véspera da entrega ao próprio dia.
   def execution_options = ((delivery_date - EXECUTION_DAYS)..delivery_date).to_a
 
   delegate :customer, to: :order
@@ -49,6 +49,6 @@ class OrderLine < ApplicationRecord
   def execution_date_before_delivery
     return if execution_date.nil? || delivery_date.nil? || execution_options.include?(execution_date)
 
-    errors.add(:execution_date, "deve ser entre #{EXECUTION_DAYS} dias antes da entrega e o dia da entrega")
+    errors.add(:execution_date, "deve ser a véspera da entrega ou o próprio dia da entrega")
   end
 end

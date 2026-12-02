@@ -53,13 +53,13 @@ class OrderImports::ImporterAndApplierTest < ActiveSupport::TestCase
   test "a planilha não tira item que já estava: vazio no arquivo mantém a quantidade e o dia de execução (R1.38, D23)" do
     product, order = cenoura_ralada_case
     kept = order.lines.find_by!(product: product, delivery_date: Date.new(2026, 10, 16))
-    kept.update!(execution_date: Date.new(2026, 10, 14), schedule_mark: "ready")
+    kept.update!(execution_date: Date.new(2026, 10, 16), schedule_mark: "ready")
     record = import("pedido_com_unidade.xlsx", @serra)
     assert_equal 1, OrderImports::Preview.new(record).counts[:kept]
 
     result = OrderImports::Applier.new(import: record, mappings: {}).call
     assert result.ok?, result.errors.inspect
-    assert_equal [ 4, Date.new(2026, 10, 14), "ready" ], kept.reload.then { |l| [ l.quantity, l.execution_date, l.schedule_mark ] }
+    assert_equal [ 4, Date.new(2026, 10, 16), "ready" ], kept.reload.then { |l| [ l.quantity, l.execution_date, l.schedule_mark ] }
     assert_equal 10, order.lines.find_by!(product: product, delivery_date: Date.new(2026, 10, 12)).quantity
   end
 

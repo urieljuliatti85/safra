@@ -49,6 +49,12 @@ module ApplicationHelper
       safe_join([
         link_to(icon(:chevron_left), send(path_helper, date: date - 1, **params), class: "icon-btn", "aria-label": "Dia anterior"),
         tag.strong("#{weekday_date(date)}/#{date.year}", class: "num min-w-32 text-center"),
+        # Escolher o dia direto, sem clicar nas setas: o GET refaz a página (os outros params, como o setor, vão ocultos).
+        form_with(url: send(path_helper), method: :get, class: "inline", data: { controller: "autosubmit" }) do
+          safe_join(params.map { |k, v| hidden_field_tag(k, v, id: nil) } + [
+            date_field_tag(:date, date.iso8601, class: "field", id: nil, "aria-label": "Escolher o dia", data: { action: "change->autosubmit#submit" })
+          ])
+        end,
         link_to(icon(:chevron_right), send(path_helper, date: date + 1, **params), class: "icon-btn", "aria-label": "Próximo dia")
       ])
     end
