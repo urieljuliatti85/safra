@@ -45,14 +45,14 @@ module ApplicationHelper
   # Navegação de um dia para o anterior/seguinte, mantendo a página.
   # params: o que a navegação mantém de um dia para o outro (ex.: o setor escolhido na produção).
   def day_nav(date, path_helper, **params)
-    tag.div(class: "flex items-center gap-2") do
+    tag.div(class: "flex flex-wrap items-center gap-2") do
       safe_join([
         link_to(icon(:chevron_left), send(path_helper, date: date - 1, **params), class: "icon-btn", "aria-label": "Dia anterior"),
         tag.strong("#{weekday_date(date)}/#{date.year}", class: "num min-w-32 text-center"),
         # Escolher o dia direto, sem clicar nas setas: o GET refaz a página (os outros params, como o setor, vão ocultos).
-        form_with(url: send(path_helper), method: :get, class: "inline", data: { controller: "autosubmit" }) do
+        form_with(url: send(path_helper), method: :get, class: "inline min-w-0", data: { controller: "autosubmit" }) do
           safe_join(params.map { |k, v| hidden_field_tag(k, v, id: nil) } + [
-            date_field_tag(:date, date.iso8601, class: "field", id: nil, "aria-label": "Escolher o dia", data: { action: "change->autosubmit#submit" })
+            date_field_tag(:date, date.iso8601, class: "field w-auto max-w-36", id: nil, "aria-label": "Escolher o dia", data: { action: "change->autosubmit#submit" })
           ])
         end,
         link_to(icon(:chevron_right), send(path_helper, date: date + 1, **params), class: "icon-btn", "aria-label": "Próximo dia")
