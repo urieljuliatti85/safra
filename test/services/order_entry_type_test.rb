@@ -40,10 +40,10 @@ class OrderEntryTypeTest < ActiveSupport::TestCase
     assert_equal 5, @order.lines.where(product: product, delivery_date: "2026-10-14").sum(:quantity)
   end
 
-  test "extra a menos de 48 h não pede a confirmação (o prazo do extra espera a A.5); alteração pede" do
+  test "extra e alteração a menos de 48 h gravam sem confirmação (prazo em aberto)" do
     travel_to Time.zone.local(2026, 10, 14, 8) do
       assert save({ "2026-10-14" => "5" }, entry_type: "extra").ok?
-      assert_not save({ "2026-10-14" => "5" }, entry_type: "alteration").ok?
+      assert save({ "2026-10-14" => "5" }, entry_type: "alteration").ok?
     end
   end
 

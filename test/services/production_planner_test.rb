@@ -24,13 +24,14 @@ class ProductionPlannerTest < ActiveSupport::TestCase
     assert_not_includes on_13.to_h.fetch(:breakdown, []).map { |b| [ b.customer.id, b.delivery_date ] }, [ customer_id, delivery ]
   end
 
-  test "o dia de execução fica entre a véspera da entrega e o dia da entrega" do
+  test "o dia de execução pode ser qualquer dia da semana do pedido (segunda a domingo)" do
     line = ActsAsTenant.with_tenant(company) { OrderLine.where("quantity > 0").first }
     ActsAsTenant.with_tenant(company) do
-      assert_not line.update(execution_date: line.delivery_date + 1)
-      assert_not line.update(execution_date: line.delivery_date - 2)
-      assert line.update(execution_date: line.delivery_date - 1)
-      assert line.update(execution_date: line.delivery_date)
+      week = line.delivery_date.beginning_of_week
+      assert_not line.update(execution_date: week + 7)
+      assert_not line.update(execution_date: week - 2)
+      assert line.update(execution_date: week)
+      assert line.update(execution_date: week + 6)
     end
   end
 

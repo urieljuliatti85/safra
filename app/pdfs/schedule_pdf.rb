@@ -1,29 +1,5 @@
 # Programação em quatro dias (R3.3, R3.4, D35): por cliente e data de entrega, com a marca de cada item.
 class SchedulePdf < BasePdf
-  # A fonte do PDF não tem "□": o quadrado (produzir no dia) e o ponto (já pronto) são desenhados.
-  class MarkCell < Prawn::Table::Cell
-    SIZE = 9
-
-    def initialize(pdf, mark)
-      super(pdf, [ 0, 0 ])
-      @mark = mark
-    end
-
-    def natural_content_width = SIZE
-    def natural_content_height = SIZE
-
-    def draw_content
-      @pdf.stroke_color BasePdf::INK
-      if @mark == "ready"
-        @pdf.fill_color BasePdf::INK
-        @pdf.fill_circle [ SIZE / 2.0, SIZE / 2.0 + 2 ], 3
-      else
-        @pdf.line_width 0.9
-        @pdf.stroke_rectangle [ 0, SIZE + 2 ], SIZE, SIZE
-      end
-    end
-  end
-
   def initialize(date:, end_date:, groups:)
     super()
     @date = date
@@ -33,16 +9,20 @@ class SchedulePdf < BasePdf
 
   private
 
+  # No molde da folha impressa do Gerente de Produção: uma coluna por dia de entrega e, em cada cliente, a lista
+  # "quantidade PRODUTO" do dia. Item já pronto leva "*" (a fonte do PDF não tem o ponto).
   def build
-    period = "#{Formatting.weekday_date(@date)} a #{Formatting.weekday_date(@end_date)}/#{@end_date.year}"
-    header "Programação de entregas", "#{period} · quadrado: produzir no dia · ponto: já pronto", nil
+    days = (@date..@end_date).to_a
+    total = @groups.sum { |g| g.entries.sum(&:quantity) }
+    header "Programação de produção", "#{Formatting.weekday_date(@date)} a #{Formatting.weekday_date(@end_date)}/#{@end_date.year} · total #{Formatting.qty(total)} · * já pronto", nil
     pdf.text "Nenhuma entrega neste período." if @groups.empty?
     @groups.each do |group|
-      section group.customer.name, "#{group.entries.size} itens"
-      rows = group.entries.map do |e|
-        [ MarkCell.new(pdf, e.mark), Formatting.weekday_date(e.delivery_date), e.product.name, Formatting.qty(e.quantity), e.unit ]
+      by_day = group.entries.group_by(&:delivery_date)
+      cells = days.map do |day|
+        (by_day[day] || []).map { |e| "#{Formatting.qty(e.quantity)}#{" #{e.unit}" unless e.unit == 'kg'}  #{e.product.name.upcase}#{' *' if e.mark == 'ready'}" }.join("\n")
       end
-      table [ "", "ENTREGA", "PRODUTO", "QTD.", "UN." ], rows, widths: { 0 => 24, 1 => 70, 2 => 250, 3 => 60 }, right: [ 3 ], big: 3
+      section group.customer.name, "#{group.entries.size} itens"
+      table days.map { |d| Formatting.weekday_date(d).upcase }, [ cells ], widths: Array.new(days.size, pdf.bounds.width / days.size)
     end
   end
 end

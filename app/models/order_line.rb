@@ -23,9 +23,6 @@ class OrderLine < ApplicationRecord
   validates :actual_kg, numericality: { greater_than_or_equal_to: 0, less_than: MAX_QUANTITY }, allow_nil: true
   validate :execution_date_before_delivery
 
-  # Só a véspera e o dia da entrega estão confirmados. Adiantar mais dias depende da pergunta 3.23 (docs/duvidas.md).
-  EXECUTION_DAYS = 1
-
   # Dia de execução (esteira simplificada, passo 4): o que o Gerente de Produção escolheu ou, sem escolha, o dia padrão.
   # A Planilha de Produção e a compra seguem esse dia.
   def execution_on = execution_date || default_execution_on
@@ -34,8 +31,9 @@ class OrderLine < ApplicationRecord
   # próprio dia da entrega. Os ingredientes de uma mistura seguem o dia do item da mistura.
   def default_execution_on = product&.prepared_on_delivery_day? ? delivery_date : delivery_date - 1
 
-  # Os dias que o Gerente de Produção pode escolher: da véspera da entrega ao próprio dia.
-  def execution_options = ((delivery_date - EXECUTION_DAYS)..delivery_date).to_a
+  # Calendário aberto (anotação de 02/12/2026): a semana do pedido, de segunda a domingo (ex.: 12/10 a 18/10). A véspera
+  # de uma entrega de segunda cai na semana anterior e entra também.
+  def execution_options = ((delivery_date.beginning_of_week..delivery_date.end_of_week).to_a | [ default_execution_on ]).sort
 
   delegate :customer, to: :order
 
@@ -49,6 +47,6 @@ class OrderLine < ApplicationRecord
   def execution_date_before_delivery
     return if execution_date.nil? || delivery_date.nil? || execution_options.include?(execution_date)
 
-    errors.add(:execution_date, "deve ser a véspera da entrega ou o próprio dia da entrega")
+    errors.add(:execution_date, "deve ser um dia da semana do pedido")
   end
 end

@@ -76,15 +76,10 @@ class OrderCancelItemsTest < ActionDispatch::IntegrationTest
     assert_equal other.quantity, ActsAsTenant.with_tenant(company) { other.reload.quantity }
   end
 
-  test "com menos de 48 h da entrega, cancelar pede a confirmação da Hortifruti Modelo" do
+  test "prazo em aberto: cancelar com menos de 48 h grava sem confirmação" do
     travel_to Time.zone.local(2026, 10, 12, 9)
     cancel([ @line.delivery_date ])
-    assert_match "menos de 48 h", flash[:alert]
-    assert_equal @line.quantity, quantity
-
-    cancel([ @line.delivery_date ], late_confirmed: { @row => "1" })
     assert_equal 0, quantity
-    assert ActsAsTenant.with_tenant(company) { @order.versions.order(:version).last.late_confirmed? }
   end
 
   test "volta para a tela de onde veio, só se for do próprio app" do

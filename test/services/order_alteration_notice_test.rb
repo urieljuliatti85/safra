@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Alteração com menos de 48 h da entrega pede a confirmação da Hortifruti Modelo (R1.26, D8).
+# Prazo de alteração em aberto (02/12/2026): nenhuma alteração pede confirmação das 48 h.
 class OrderAlterationNoticeTest < ActiveSupport::TestCase
   setup do
     ActsAsTenant.current_tenant = company
@@ -15,16 +15,13 @@ class OrderAlterationNoticeTest < ActiveSupport::TestCase
 
   def save(cells, **options) = OrderGridSaver.new(order: @order, quantities: { @key => cells }, **options).call
 
-  test "mudar com menos de 48 h é recusado sem a confirmação e gravado com ela, que fica na versão" do
-    travel_to Time.zone.local(2026, 10, 12, 10) do
-      result = save({ "2026-10-14" => "99" })
-      assert_equal [ "Cenoura ralada em 14/10: falta menos de 48 h para a entrega. Marque \"Hortifruti Modelo confirmou a alteração\" para gravar." ],
-                   result.errors
-      assert_equal @current, @order.lines.where(product: @product, delivery_date: "2026-10-14").sum(:quantity)
-
-      assert save({ "2026-10-14" => "99" }, late_confirmed: true).ok?
-      assert @order.versions.order(:version).last.late_confirmed?
-      assert_match "confirmada com menos de 48 h", @order.versions.order(:version).last.source_label
+  test "prazo em aberto: mudar com menos de 48 h grava sem confirmação, e nada pede a caixa" do
+    travel_to Time.zone.local(2026, 10, 13, 10) do
+      assert save({ "2026-10-14" => "99" }).ok?
+      assert_equal 99, @order.lines.where(product: @product, delivery_date: "2026-10-14").sum(:quantity)
+      assert_not @order.versions.order(:version).last.late_confirmed?
+      assert_empty OrderGridSaver.new(order: @order, quantities: { @key => { "2026-10-14" => "5" } }).late_alterations_preview
+      assert_empty OrderGrid.new(order: @order).late_dates
     end
   end
 
@@ -37,30 +34,10 @@ class OrderAlterationNoticeTest < ActiveSupport::TestCase
     end
   end
 
-  test "as 48 h contam do início da janela de entrega do cliente" do
-    @customer.update!(delivery_from: "15:00")
-    travel_to(Time.zone.local(2026, 10, 12, 14, 59)) { assert save({ "2026-10-14" => "98" }).ok? }
-    travel_to(Time.zone.local(2026, 10, 12, 15, 1)) { assert_not save({ "2026-10-14" => "97" }).ok? }
-  end
-
   test "restaurar uma versão não pede a confirmação" do
     travel_to(Time.zone.local(2026, 10, 10, 9)) { save({ "2026-10-14" => "99" }) }
     travel_to Time.zone.local(2026, 10, 14, 8) do
       assert OrderVersionRestorer.new(version: @order.versions.order(:version).first).call.ok?
-    end
-  end
-
-  test "a prévia diz o que pediria a confirmação, sem gravar; a grade mostra os dias" do
-    preview = ->(cells) { OrderGridSaver.new(order: @order, quantities: { @key => cells }).late_alterations_preview }
-    travel_to Time.zone.local(2026, 10, 12, 10) do
-      assert_equal [ "Cenoura ralada em 14/10" ], preview.call({ "2026-10-14" => "99" })
-      assert_empty preview.call({ "2026-10-14" => @current.to_s("F") })
-      assert_equal @current, @order.lines.where(product: @product, delivery_date: "2026-10-14").sum(:quantity)
-      assert_includes OrderGrid.new(order: @order).late_dates, Date.new(2026, 10, 14)
-    end
-    travel_to Time.zone.local(2026, 10, 5, 9) do
-      assert_empty preview.call({ "2026-10-14" => "99" })
-      assert_empty OrderGrid.new(order: @order).late_dates
     end
   end
 end

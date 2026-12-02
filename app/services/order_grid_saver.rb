@@ -39,12 +39,10 @@ class OrderGridSaver
     @restored_from = restored_from
   end
 
-  # As 48 h contam do início da janela de entrega do cliente ("entrega a partir de"); sem horário cadastrado,
-  # da meia-noite do dia.
-  def self.late?(customer, date, now: Time.current)
-    from = customer.delivery_from
-    date.in_time_zone.change(hour: from&.hour || 0, min: from&.min || 0) - ALTERATION_NOTICE <= now
-  end
+  # Prazo de alteração em aberto (anotação de 02/12/2026): o cliente pode alterar até a saída, até as 11h do dia da
+  # entrega. Nenhuma alteração pede confirmação; a caixa das 48 h e a trava de gravação ficam sem efeito.
+  # shortcut: o plano de confirmação (late_confirmed) segue no código sem uso, até o prazo ser decidido.
+  def self.late?(_customer, _date, now: Time.current) = false
 
   # O que pediria a confirmação das 48 h, sem gravar nada: a tela só mostra a caixa quando ela vale.
   def late_alterations_preview

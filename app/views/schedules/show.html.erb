@@ -3,7 +3,7 @@
 <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
   <div>
     <h1 class="page-title">Programação de entregas</h1>
-    <p class="page-sub">Por cliente e data de entrega, de <%= weekday_date(@date) %> a <%= weekday_date(@end_date) %> (quatro dias). <%= OrderLine::SCHEDULE_SYMBOLS["produce"] %> produzir no dia · <%= OrderLine::SCHEDULE_SYMBOLS["ready"] %> já pronto. "Executar em" é o dia em que o item vai para a Planilha de Produção: a véspera da entrega, ou o dia que você escolher para adiantar.</p>
+    <p class="page-sub">Por cliente e data de entrega, de <%= weekday_date(@date) %> a <%= weekday_date(@end_date) %> (quatro dias). <%= OrderLine::SCHEDULE_SYMBOLS["produce"] %> produzir no dia · <%= OrderLine::SCHEDULE_SYMBOLS["ready"] %> já pronto. "Executar em" é o dia em que o item vai para a Planilha de Produção: a véspera da entrega, ou qualquer dia da semana do pedido (segunda a domingo).</p>
   </div>
   <div class="flex items-center gap-3">
     <%= day_nav(@date, :schedule_path) %>
