@@ -15,20 +15,21 @@ class ProductionPlannerTest < ActiveSupport::TestCase
     delivery = Date.new(2026, 10, 14)
     customer_id, quantity = ActsAsTenant.with_tenant(company) do
       line = OrderLine.joins(:product).where(products: { code: "baroa_cubinhos" }, delivery_date: delivery).where("quantity > 0").first
-      line.update!(execution_date: Date.new(2026, 10, 12))
+      line.update!(execution_date: delivery)
       [ line.order.customer_id, line.quantity ]
     end
-    on_12 = ProductionPlanner.new(company: company, date: Date.new(2026, 10, 12)).call.item_for("baroa_cubinhos")
+    on_14 = ProductionPlanner.new(company: company, date: delivery).call.item_for("baroa_cubinhos")
     on_13 = ProductionPlanner.new(company: company, date: Date.new(2026, 10, 13)).call.item_for("baroa_cubinhos")
-    assert_includes on_12.breakdown.map { |b| [ b.customer.id, b.delivery_date, b.quantity ] }, [ customer_id, delivery, quantity ]
+    assert_includes on_14.breakdown.map { |b| [ b.customer.id, b.delivery_date, b.quantity ] }, [ customer_id, delivery, quantity ]
     assert_not_includes on_13.to_h.fetch(:breakdown, []).map { |b| [ b.customer.id, b.delivery_date ] }, [ customer_id, delivery ]
   end
 
-  test "o dia de execução fica entre 6 dias antes da entrega e o dia da entrega" do
+  test "o dia de execução fica entre a véspera da entrega e o dia da entrega" do
     line = ActsAsTenant.with_tenant(company) { OrderLine.where("quantity > 0").first }
     ActsAsTenant.with_tenant(company) do
       assert_not line.update(execution_date: line.delivery_date + 1)
-      assert_not line.update(execution_date: line.delivery_date - 7)
+      assert_not line.update(execution_date: line.delivery_date - 2)
+      assert line.update(execution_date: line.delivery_date - 1)
       assert line.update(execution_date: line.delivery_date)
     end
   end

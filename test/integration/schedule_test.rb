@@ -16,6 +16,11 @@ class ScheduleTest < ActionDispatch::IntegrationTest
     assert_select ".page-sub", /Sáb 17\/10 a Ter 20\/10 \(quatro dias\)/
   end
 
+  test "tem um seletor de data para ir direto a um dia, além das setas" do
+    get schedule_path(date: "2026-10-17")
+    assert_select "form[action='#{schedule_path}'][method=get] input[type=date][name=date][value='2026-10-17']"
+  end
+
   test "cada item mostra a quantidade total e começa com o quadrado: produzir no dia" do
     line = line_on(Date.new(2026, 10, 14))
     get schedule_path(date: "2026-10-13")
@@ -95,14 +100,14 @@ class ScheduleTest < ActionDispatch::IntegrationTest
     assert_select "tr#linha-#{line.id} select[name=execution_date] option[selected]", Formatting.weekday_date(line.delivery_date)
   end
 
-  test "adiantar o item leva ele para a Planilha de Produção do dia escolhido" do
+  test "mudar o dia leva o item para a Planilha de Produção do dia escolhido" do
     line = processed_line_on(Date.new(2026, 10, 14))
-    patch schedule_execution_path(line, date: "2026-10-13"), params: { execution_date: "2026-10-12" }
+    patch schedule_execution_path(line, date: "2026-10-13"), params: { execution_date: "2026-10-14" }
     assert_redirected_to schedule_path(date: "2026-10-13", anchor: "linha-#{line.id}")
-    assert_equal Date.new(2026, 10, 12), line.reload.execution_date
+    assert_equal Date.new(2026, 10, 14), line.reload.execution_date
     follow_redirect!
-    assert_match "executar em Seg 12/10", response.body
-    plan = ProductionPlanner.new(company: company, date: Date.new(2026, 10, 12)).call
+    assert_match "executar em Qua 14/10", response.body
+    plan = ProductionPlanner.new(company: company, date: Date.new(2026, 10, 14)).call
     assert(plan.items.any? { |item| item.breakdown.any? { |b| b.delivery_date == line.delivery_date && b.quantity == line.quantity } })
   end
 
@@ -110,7 +115,7 @@ class ScheduleTest < ActionDispatch::IntegrationTest
     line = processed_line_on(Date.new(2026, 10, 14))
     patch schedule_execution_path(line, date: "2026-10-13"), params: { execution_date: "2026-10-15" }
     follow_redirect!
-    assert_match "deve ser entre 6 dias antes da entrega e o dia da entrega", response.body
+    assert_match "deve ser a véspera da entrega ou o próprio dia da entrega", response.body
     assert_nil line.reload.execution_date
   end
 
