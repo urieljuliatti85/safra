@@ -1,3 +1,19 @@
 <% content_for :title, "Editar usuário · Safra" %>
 <div class="mb-5"><h1 class="page-title"><%= @user.name %></h1><p class="page-sub"><%= link_to "Histórico deste cadastro", audit_logs_path(type: @user.class.name, id: @user.id), class: "underline" if policy(:audit_log).index? %></p></div>
 <%= render "form", user: @user, new_record: false %>
+<% sessions = @user.sessions.live.order(updated_at: :desc) %>
+<section class="panel mt-5 grid max-w-xl gap-3 p-5">
+  <h2 class="font-bold">Sessões abertas</h2>
+  <% if sessions.empty? %>
+    <p class="muted text-sm">Nenhuma sessão aberta.</p>
+  <% else %>
+    <ul class="grid gap-2 text-sm">
+      <% sessions.each do |session| %>
+        <li><span class="font-bold"><%= session.ip_address %></span> · último uso <%= l(session.updated_at, format: "%d/%m/%Y %H:%M") %><br><span class="muted"><%= truncate(session.user_agent.to_s, length: 90) %></span></li>
+      <% end %>
+    </ul>
+    <% if @user != current_user %>
+      <%= button_to "Encerrar todas as sessões", end_sessions_user_path(@user), method: :post, class: "btn", form: { data: { turbo_confirm: "Encerrar as sessões de #{@user.name}? Ela entra de novo com a mesma senha." } } %>
+    <% end %>
+  <% end %>
+</section>

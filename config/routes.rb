@@ -4,6 +4,7 @@ Rails.application.routes.draw do
   resource :account_password, only: %i[edit update], path: "conta/senha"
   resources :users, only: %i[index new create edit update] do
     post :reset_password, on: :member
+    post :end_sessions, on: :member
   end
   get "up" => "rails/health#show", as: :rails_health_check
   get "ready" => "readiness#show", as: :readiness_check

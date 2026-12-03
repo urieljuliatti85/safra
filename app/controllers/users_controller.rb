@@ -2,7 +2,7 @@
 # provisória aparece uma única vez, na tela, para o admin repassar).
 class UsersController < ApplicationController
   authorize_resource :user
-  before_action :load_user, only: %i[edit update reset_password]
+  before_action :load_user, only: %i[edit update reset_password end_sessions]
 
   def index
     @users = current_company.users.order(:name)
@@ -48,6 +48,14 @@ class UsersController < ApplicationController
 
     provisional = @user.reset_to_provisional_password!
     redirect_to users_path, notice: provisional_notice(@user, provisional, "redefinida")
+  end
+
+  # Encerra os aparelhos abertos da pessoa sem desativá-la nem mexer na senha: ela entra de novo quando quiser.
+  def end_sessions
+    return redirect_to(edit_user_path(@user), alert: "Para sair, use \"Sair\" no menu.") if @user == current_user
+
+    count = @user.sessions.destroy_all.size
+    redirect_to edit_user_path(@user), notice: "#{count == 1 ? '1 sessão encerrada' : "#{count} sessões encerradas"}."
   end
 
   private
