@@ -92,6 +92,7 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
     assert_not Session.exists?(other_session.id)
     user_for(:office).update!(password: DEMO_PASSWORD) # devolve a senha para os outros testes
   end
+
   test "sessão parada há mais de 30 dias vence" do
     log_in(:office)
     Session.last.update_columns(updated_at: 31.days.ago)
@@ -146,5 +147,63 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
     user.update_columns(active: false)
     assert_nil Session.find_valid(session.id)
     assert_nil Session.find_valid(nil)
+  end
+
+  test "10 erros no mesmo e-mail bloqueiam o login, até com a senha certa" do
+    with_memory_cache do
+      10.times { log_in(:office, password: "errada-errada") }
+      log_in(:office)
+      assert_redirected_to new_session_path(email_address: DEMO_EMAILS[:office])
+      follow_redirect!
+      assert_match "Muitas tentativas", response.body
+      get orders_path
+      assert_redirected_to new_session_path
+    end
+  end
+
+  test "login certo zera a contagem de erros" do
+    with_memory_cache do
+      9.times { log_in(:office, password: "errada-errada") }
+      log_in(:office)
+      assert_redirected_to root_url
+      delete session_path
+      9.times { log_in(:office, password: "errada-errada") }
+      log_in(:office)
+      assert_redirected_to root_url
+    end
+  end
+
+  test "e-mail que não existe também é bloqueado, igual ao que existe" do
+    with_memory_cache do
+      10.times { post session_path, params: { email_address: "ninguem@teste.local", password: "errada-errada" } }
+      post session_path, params: { email_address: "ninguem@teste.local", password: "errada-errada" }
+      follow_redirect!
+      assert_match "Muitas tentativas", response.body
+    end
+  end
+
+  test "senha óbvia é recusada ao trocar a senha" do
+    log_in(:office)
+    [ "12345678", "SENHA123", DEMO_EMAILS[:office] ].each do |obvious|
+      patch account_password_path, params: { current_password: DEMO_PASSWORD, password: obvious, password_confirmation: obvious }
+      assert_response :unprocessable_entity
+      assert_match "muito comum", response.body
+    end
+  end
+
+  test "senha igual ao nome da empresa é recusada" do
+    user = User.new(company: company, name: "Nova", email_address: "nova2@teste.local", role: "office", password: company.name)
+    assert_not user.valid?
+    assert_includes user.errors[:password].join, "muito comum"
+  end
+
+  private
+
+  def with_memory_cache
+    original = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    yield
+  ensure
+    Rails.cache = original
   end
 end
