@@ -79,12 +79,10 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Proteção contra cabeçalho Host forjado. A Railway define RAILWAY_PUBLIC_DOMAIN com o domínio público do serviço;
+  # com domínio próprio, definir APP_HOST. Sem nenhuma das duas, não restringe (para não derrubar o app por engano).
+  if (host = ENV["APP_HOST"].presence || ENV["RAILWAY_PUBLIC_DOMAIN"].presence)
+    config.hosts << host
+    config.host_authorization = { exclude: ->(request) { request.path == "/up" } } # health check da Railway usa outro host
+  end
 end

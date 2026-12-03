@@ -22,6 +22,11 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
     assert_select "script[type=importmap][nonce]"
   end
 
+  test "toda resposta pede para os buscadores não indexarem" do
+    get new_session_path
+    assert_equal "noindex, nofollow", response.headers["X-Robots-Tag"]
+  end
+
   test "tela de login em português" do
     get new_session_path
     assert_response :success
