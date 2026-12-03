@@ -26,10 +26,7 @@ module Authentication
     end
 
     def find_session_by_cookie
-      return unless cookies.signed[:session_id]
-
-      # Só vale a sessão de quem ainda está ativo e de uma empresa que não foi suspensa.
-      Session.joins(user: :company).where(users: { active: true }, companies: { active: true }).find_by(id: cookies.signed[:session_id])
+      Session.find_valid(cookies.signed[:session_id])
     end
 
     def request_authentication
@@ -42,6 +39,11 @@ module Authentication
     end
 
     def start_new_session_for(user)
+      return_to = session[:return_to_after_authenticating]
+      Session.where(id: cookies.signed[:session_id]).destroy_all # a sessão anterior deste navegador não sobrevive ao login
+      Session.expired.delete_all
+      reset_session # id de sessão novo: quem plantou um antes do login não herda o acesso
+      session[:return_to_after_authenticating] = return_to if return_to
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
         cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }

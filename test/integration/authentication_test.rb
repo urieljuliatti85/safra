@@ -92,4 +92,59 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
     assert_not Session.exists?(other_session.id)
     user_for(:office).update!(password: DEMO_PASSWORD) # devolve a senha para os outros testes
   end
+  test "sessão parada há mais de 30 dias vence" do
+    log_in(:office)
+    Session.last.update_columns(updated_at: 31.days.ago)
+    get orders_path
+    assert_redirected_to new_session_path
+  end
+
+  test "sessão com mais de 90 dias vence mesmo em uso" do
+    log_in(:office)
+    Session.last.update_columns(created_at: 91.days.ago)
+    get orders_path
+    assert_redirected_to new_session_path
+  end
+
+  test "sessão em uso renova o último uso no máximo uma vez por hora" do
+    log_in(:office)
+    session = Session.last
+    session.update_columns(updated_at: 10.days.ago)
+    get orders_path
+    assert_operator session.reload.updated_at, :>, 1.minute.ago
+    recent = 5.minutes.ago.change(usec: 0)
+    session.update_columns(updated_at: recent)
+    get orders_path
+    assert_equal recent, session.reload.updated_at
+  end
+
+  test "entrar apaga a sessão anterior do navegador e as vencidas" do
+    log_in(:office)
+    first = Session.last
+    stale = user_for(:production).sessions.create!
+    stale.update_columns(updated_at: 40.days.ago)
+    log_in(:production)
+    assert_not Session.exists?(first.id)
+    assert_not Session.exists?(stale.id)
+  end
+
+  test "entrar troca o id da sessão do Rails mas mantém o destino pedido" do
+    get production_path(date: "2026-10-13")
+    before = request.session.id
+    log_in(:office)
+    assert_redirected_to production_url(date: "2026-10-13")
+    assert_not_equal before, request.session.id
+  end
+
+  test "Session.find_valid recusa usuário desativado e sessão vencida" do
+    user = User.create!(company: company, name: "Ex", email_address: "ex2@teste.local", role: "office", password: "senha-boa-123")
+    session = user.sessions.create!
+    assert_equal session, Session.find_valid(session.id)
+    session.update_columns(updated_at: 31.days.ago)
+    assert_nil Session.find_valid(session.id)
+    session.update_columns(updated_at: Time.current)
+    user.update_columns(active: false)
+    assert_nil Session.find_valid(session.id)
+    assert_nil Session.find_valid(nil)
+  end
 end
