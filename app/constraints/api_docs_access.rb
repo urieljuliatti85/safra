@@ -2,11 +2,7 @@
 # senha definitiva. É quem cria as chaves da API. Para os outros a rota não existe (404), nem o login aparece.
 class ApiDocsAccess
   def self.matches?(request)
-    session_id = request.cookie_jar.signed[:session_id]
-    return false if session_id.blank?
-
-    Session.joins(user: :company)
-           .where(users: { active: true, role: "admin", must_change_password: false }, companies: { active: true })
-           .exists?(id: session_id)
+    session = Session.find_valid(request.cookie_jar.signed[:session_id])
+    session.present? && session.user.admin? && !session.user.must_change_password
   end
 end
