@@ -70,7 +70,7 @@ end
 
 gem "rswag-api", "~> 2.17"
 gem "rswag-ui", "~> 2.17"
-gem "acts_as_tenant", "~> 2.2"
+gem "acts_as_tenant", "~> 2.3"
 gem "pundit", "~> 2.5"
 
 gem "prawn", "~> 2.5"
