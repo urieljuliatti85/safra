@@ -9,7 +9,8 @@
   <% else %>
     <ul class="grid gap-2 text-sm">
       <% sessions.each do |session| %>
-        <li><span class="font-bold"><%= session.ip_address %></span> · último uso <%= l(session.updated_at, format: "%d/%m/%Y %H:%M") %><br><span class="muted"><%= truncate(session.user_agent.to_s, length: 90) %></span></li>
+        <li><span class="font-bold"><%= session.ip_address %></span> · último uso <%= l(session.updated_at, format: "%d/%m/%Y %H:%M") %><br><span class="muted"><%= truncate(session.user_agent.to_s, length: 90) %></span>
+          <% if @user != current_user %><%= button_to "Encerrar", end_session_user_path(@user, session_id: session.id), method: :delete, class: "btn mt-1", form: { data: { turbo_confirm: "Encerrar esta sessão de #{@user.name}?" } } %><% end %></li>
       <% end %>
     </ul>
     <% if @user != current_user %>

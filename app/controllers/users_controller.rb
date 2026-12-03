@@ -2,7 +2,7 @@
 # provisória aparece uma única vez, na tela, para o admin repassar).
 class UsersController < ApplicationController
   authorize_resource :user
-  before_action :load_user, only: %i[edit update reset_password end_sessions]
+  before_action :load_user, only: %i[edit update reset_password end_sessions end_session]
 
   def index
     @users = current_company.users.order(:name)
@@ -56,6 +56,14 @@ class UsersController < ApplicationController
 
     count = @user.sessions.destroy_all.size
     redirect_to edit_user_path(@user), notice: "#{count == 1 ? '1 sessão encerrada' : "#{count} sessões encerradas"}."
+  end
+
+  # Uma sessão só: a busca parte das sessões deste usuário, então o id de outro usuário ou de outra empresa é 404.
+  def end_session
+    return redirect_to(edit_user_path(@user), alert: "Para sair, use \"Sair\" no menu.") if @user == current_user
+
+    @user.sessions.find(params[:session_id]).destroy
+    redirect_to edit_user_path(@user), notice: "Sessão encerrada."
   end
 
   private

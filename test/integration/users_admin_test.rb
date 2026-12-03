@@ -63,12 +63,29 @@ class UsersAdminTest < ActionDispatch::IntegrationTest
     assert User.authenticate_by(email_address: "rita@teste.local", password: "senha-boa-123")
   end
 
+  test "encerrar uma sessão derruba só ela e não alcança sessão de outra pessoa" do
+    user = User.create!(company: company, name: "Lia", email_address: "lia@teste.local", role: "office", password: "senha-boa-123")
+    keep = user.sessions.create!
+    drop = user.sessions.create!
+    stranger = user_for(:office).sessions.create!
+    delete end_session_user_path(user, session_id: drop.id)
+    assert_redirected_to edit_user_path(user)
+    assert_not Session.exists?(drop.id)
+    assert Session.exists?(keep.id)
+    delete end_session_user_path(user, session_id: stranger.id)
+    assert_response :not_found
+    assert Session.exists?(stranger.id)
+  end
+
   test "o admin não encerra as próprias sessões por aqui e office não encerra as de ninguém" do
     me = user_for(:admin)
     assert_no_difference -> { me.sessions.count } do
       post end_sessions_user_path(me)
     end
     assert_redirected_to edit_user_path(me)
+    assert_no_difference -> { me.sessions.count } do
+      delete end_session_user_path(me, session_id: me.sessions.first.id)
+    end
     sign_in_as(user_for(:office))
     post end_sessions_user_path(me)
     assert_redirected_to orders_path
