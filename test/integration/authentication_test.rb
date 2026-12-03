@@ -12,6 +12,16 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
     assert_redirected_to production_url(date: "2026-10-13")
   end
 
+  test "a política de segurança de conteúdo vem em modo de aviso, com nonce nos scripts" do
+    get new_session_path
+    policy = response.headers["Content-Security-Policy-Report-Only"]
+    assert_match(/script-src 'self' 'nonce-[^']+'/, policy)
+    assert_match "object-src 'none'", policy
+    assert_match "frame-ancestors 'none'", policy
+    assert_nil response.headers["Content-Security-Policy"]
+    assert_select "script[type=importmap][nonce]"
+  end
+
   test "tela de login em português" do
     get new_session_path
     assert_response :success
