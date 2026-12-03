@@ -26,6 +26,8 @@ module Safra
     # "Como funciona" e tour guiado escondidos por enquanto (09/11/2026): a implementação fica. Para mostrar de novo,
     # SAFRA_GUIDES=1 no ambiente ou true aqui.
     config.x.guides_enabled = ENV["SAFRA_GUIDES"] == "1"
+    # Sistema interno: além do robots.txt, o noindex tira da busca a URL que algum link já tenha divulgado.
+    config.action_dispatch.default_headers["X-Robots-Tag"] = "noindex, nofollow"
     config.i18n.default_locale = :"pt-BR"
     config.i18n.available_locales = %i[pt-BR en]
     # config.eager_load_paths << Rails.root.join("extras")
