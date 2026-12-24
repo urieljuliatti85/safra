@@ -1,7 +1,7 @@
 GEM
   remote: https://rubygems.org/
   specs:
-    Ascii85 (2.0.1)
+    Ascii85 (3.0.0)
     action_text-trix (2.1.19)
       railties
     actioncable (8.1.4.1)
@@ -127,7 +127,7 @@ GEM
       raabro (~> 1.4)
     globalid (1.5.0)
       activesupport (>= 6.1)
-    hashery (2.1.2)
+    hashery (2.2.2)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
     image_processing (2.2.0)
@@ -216,8 +216,8 @@ GEM
       ast (~> 2.4.1)
       racc
     pdf-core (0.10.0)
-    pdf-reader (2.16.0)
-      Ascii85 (>= 1.0, < 3.0, != 2.0.0)
+    pdf-reader (2.17.0)
+      Ascii85 (>= 1.0, < 4.0, != 2.0.0)
       afm (>= 0.2.1, < 2)
       hashery (~> 2.0)
       ttfunk
@@ -478,7 +478,7 @@ DEPENDENCIES
   image_processing (~> 2.2)
   importmap-rails
   kamal
-  pdf-reader (~> 2.12)
+  pdf-reader (~> 2.17)
   pg (~> 1.1)
   prawn (~> 2.5)
   prawn-table (~> 0.2.2)
