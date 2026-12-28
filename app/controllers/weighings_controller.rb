@@ -5,7 +5,10 @@ class WeighingsController < ApplicationController
   before_action :load_date
 
   def show
-    load_stops
+    respond_to do |format|
+      format.html { load_stops }
+      format.pdf { send_weekly_sheet }
+    end
   end
 
   def update
@@ -25,6 +28,14 @@ class WeighingsController < ApplicationController
 
   def load_date
     @date = date_param(:date, Date.current)
+  end
+
+  # Folha semanal só dos in natura (R2.15), de segunda a domingo da semana do dia escolhido. A tela segue com todos os itens.
+  def send_weekly_sheet
+    week = @date.all_week
+    stops = WeighingList.new(company: current_company, date: week, group: "raw").call
+    send_data WeeklyWeighingPdf.new(week: week, stops: stops).render,
+              filename: "pesagem-in-natura-#{week.first.iso8601}.pdf", type: "application/pdf", disposition: "inline"
   end
 
   # Ao voltar com erro, o campo mostra o que foi digitado.

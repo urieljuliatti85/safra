@@ -4,7 +4,10 @@
     <h1 class="page-title">Pesagem</h1>
     <p class="page-sub">O checklist da entrega, por cliente: separe, pese e anote o <strong>peso real em kg</strong> de cada item, inclusive a fruta pedida em unidade. O peso real vai para o faturamento; a quantidade e a unidade do pedido não mudam. <strong>Campo vazio</strong> é ainda não pesado.</p>
   </div>
-  <%= day_nav(@date, :weighing_path) %>
+  <div class="flex flex-wrap items-center gap-2">
+    <%= day_nav(@date, :weighing_path) %>
+    <%= link_to weighing_path(date: @date, format: :pdf), class: "btn", target: "_blank", rel: "noopener" do %><%= icon :printer %>Folha semanal in natura (PDF)<% end %>
+  </div>
 </div>
 
 <% if @errors.present? %>

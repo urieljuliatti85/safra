@@ -15,8 +15,8 @@ class BasePdf
 
   FONT_DIR = Rails.root.join("app/pdfs/fonts")
 
-  def initialize
-    @pdf = Prawn::Document.new(page_size: "A4", margin: [ 44, 36, 44, 36 ])
+  def initialize(page_layout: :portrait)
+    @pdf = Prawn::Document.new(page_size: "A4", page_layout: page_layout, margin: [ 44, 36, 44, 36 ])
     @pdf.font_families.update(
       "Bricolage" => { normal: FONT_DIR.join("BricolageGrotesque-Regular.ttf").to_s, bold: FONT_DIR.join("BricolageGrotesque-Bold.ttf").to_s }
     )

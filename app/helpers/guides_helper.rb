@@ -36,7 +36,8 @@ module GuidesHelper
       GuideStep.new("Pesagem", [
         "Na Pesagem, abra o dia de entrega: cada cliente traz os produtos com a quantidade e a unidade do pedido.",
         "Separe, pese e anote o peso real em kg de cada item, inclusive fruta pedida em unidade. Esse peso vai para o faturamento.",
-        "O total em kg do cliente aparece quando todos os itens dele foram pesados."
+        "O total em kg do cliente aparece quando todos os itens dele foram pesados.",
+        "Em \"Folha semanal in natura (PDF)\" sai uma folha por cliente, só com os in natura da semana, para a expedição anotar o peso de cada dia."
       ], "Abrir Pesagem", weighing_path),
       GuideStep.new("Quando o pedido muda", [
         "Reimporte a planilha ou edite a grade.",
