@@ -29,9 +29,6 @@ class PurchasePlanner
     end
   end
 
-  # Processado e in natura na mesma compra: não está confirmado se é uma conta só (pauta 4.16), então não vira caixa.
-  def self.mixed?(need) = need.processed_quantity.positive? && need.raw_quantity.positive?
-
   def initialize(company:)
     @company = company
   end
@@ -96,11 +93,11 @@ class PurchasePlanner
     end
   end
 
-  # Caixas (ou sacos) inteiros, sempre para cima, uma vez por matéria-prima e compra (R4.4). Sem peso (ou unidades)
-  # por embalagem, sem fator ou com processado e in natura juntos, nil.
+  # Caixas (ou sacos) inteiros, sempre para cima, uma vez por matéria-prima e compra, com processado e in natura na
+  # mesma conta (R4.4). Sem peso (ou unidades) por embalagem ou sem fator, nil.
   def packages_for(need)
     content = need.raw_material.package_content(need.unit)
-    return nil if content.nil? || need.missing_factor || self.class.mixed?(need)
+    return nil if content.nil? || need.missing_factor
 
     (need.net_kg / content).ceil
   end
