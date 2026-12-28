@@ -90,4 +90,44 @@ class WeighingTest < ActionDispatch::IntegrationTest
     assert result.ok?, result.errors.inspect
     assert_equal [ 120, 40 ], [ @mamao.reload.quantity, @mamao.actual_kg ]
   end
+
+  test "a folha semanal traz só os in natura, por cliente e unidade, e a tela segue com todos" do
+    other = Customer.order(:name).second
+    tomate = Product.create!(name: "Tomate da folha", code: "tomate_folha", product_group: "raw",
+                             raw_material: RawMaterial.first, unit: "kg")
+    processed = Product.where(product_group: "processed").first
+    @order.lines.create!(product: tomate, delivery_date: DELIVERY, quantity: 10, unit: "kg")
+    @order.lines.create!(product: tomate, delivery_date: DELIVERY + 2, quantity: 3, unit: "mç")
+    @order.lines.create!(product: processed, delivery_date: DELIVERY, quantity: 7, unit: "kg")
+    Order.create!(customer: other, week_start: DELIVERY).lines.create!(product: tomate, delivery_date: DELIVERY + 1, quantity: 4, unit: "kg")
+    sign_in_as(user_for(:production))
+
+    pages = sheet_pages(DELIVERY + 3)
+    assert_equal 2, pages.size
+    assert_includes pages.first, @customer.name
+    assert_includes pages.last, other.name
+    assert_not_includes pages.last, @customer.name
+    assert_match "14/12", pages.first
+    assert_match "mç", pages.first
+    assert_no_match(/Dom /, pages.first)
+    assert_not_includes pages.join, processed.name
+
+    @order.lines.create!(product: tomate, delivery_date: DELIVERY + 6, quantity: 1, unit: "kg")
+    assert_match "Dom 20/12", sheet_pages(DELIVERY).first
+
+    get weighing_path(date: DELIVERY)
+    assert_select "th[scope='row']", /#{processed.name}/
+  end
+
+  test "semana sem in natura gera a folha com o aviso" do
+    sign_in_as(user_for(:office))
+    assert_match "Nenhuma entrega de in natura", sheet_pages(DELIVERY + 70).join
+  end
+
+  def sheet_pages(date)
+    get weighing_path(date: date, format: :pdf)
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    PDF::Reader.new(StringIO.new(response.body)).pages.map(&:text)
+  end
 end

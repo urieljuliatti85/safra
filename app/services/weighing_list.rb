@@ -8,14 +8,17 @@ class WeighingList
     def kg_total = (lines.sum(&:actual_kg) if complete?)
   end
 
-  def initialize(company:, date:)
+  # date: um dia ou um intervalo. group: só um grupo de produto (folha semanal in natura).
+  def initialize(company:, date:, group: nil)
     @company = company
     @date = date
+    @group = group
   end
 
   def call
     ActsAsTenant.with_tenant(@company) do
       lines = OrderLine.where(delivery_date: @date).where("quantity > 0").includes(:product, order: :customer)
+      lines = lines.where(product: Product.where(product_group: @group)) if @group
       lines.group_by(&:customer).sort_by { |customer, _| customer.name }.map do |customer, customer_lines|
         Stop.new(customer: customer, lines: customer_lines.sort_by { |line| line.product.name })
       end
