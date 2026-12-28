@@ -39,14 +39,14 @@ class PurchasePlannerEsteiraTest < ActiveSupport::TestCase
     assert_equal 6, need.packages
   end
 
-  test "processado e in natura juntos ficam em kg (não confirmado)" do
+  test "processado e in natura são uma conta só, arredondada uma vez" do
     in_natura = ActsAsTenant.with_tenant(company) do
       Product.create!(name: "Vegetal da esteira in natura", code: "vegetal_esteira_in", product_group: "raw",
                       raw_material: @raw_material, unit: "kg")
     end
-    add_line(in_natura, 40)
-    assert_nil need.packages
-    assert_equal "115 kg", Formatting.need_text(need)
+    add_line(in_natura, 40) # 50 x 1,5 + 40 = 115 kg = 5,75 cx (em separado seriam 4 + 2)
+    assert_equal 6, need.packages
+    assert_equal "6 cx de 20 kg", Formatting.need_text(need)
   end
 
   test "produto pronto e matéria-prima contados não abatem a compra" do
