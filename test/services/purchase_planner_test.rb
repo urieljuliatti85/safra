@@ -40,6 +40,5 @@ class PurchasePlannerTest < ActiveSupport::TestCase
     need = PurchasePlanner.new(company: company).call.need_for(Date.new(2026, 10, 13), "cenoura", "kg")
     assert_equal 0, need.stock_kg
     assert_equal need.kg, need.net_kg
-    assert_nil need.packages
   end
 end

@@ -1,9 +1,8 @@
-# Volume total de compra por dia de compra (CEASA) e matéria-prima, como no passo 3 da esteira simplificada (o MVP):
-# os processados convertidos em matéria-prima pelo fator, mais os pedidos in natura. Cada compra abastece a produção
-# do dia da compra até a véspera da compra seguinte, pelo dia de execução de cada item (escolhido na Programação ou,
-# sem escolha, a véspera da entrega ou, no preparo no dia (R3.7), o dia da entrega).
-# No MVP não há abate de estoque nem caixas: ready e stock_kg ficam vazios, net_kg é o volume total e packages é nil
-# (os campos continuam no Need para quem os lê; o abate e as caixas entram depois do MVP).
+# Compra por dia de compra (CEASA) e matéria-prima (passo 3 da esteira simplificada): os processados convertidos em
+# matéria-prima pelo fator, mais os pedidos in natura, em caixas ou sacos inteiros (R4.4). Cada compra abastece a
+# produção do dia da compra até a véspera da compra seguinte, pelo dia de execução de cada item (escolhido na
+# Programação ou, sem escolha, a véspera da entrega ou, no preparo no dia (R3.7), o dia da entrega).
+# No MVP não há abate de estoque: ready e stock_kg ficam vazios e net_kg é o volume total (o abate entra depois).
 class PurchasePlanner
   Need = Data.define(
     :raw_material, :unit,
@@ -13,7 +12,7 @@ class PurchasePlanner
     :kg,                 # necessidade em kg in natura, já sem o produto pronto
     :stock_kg,           # abatido da câmara fria
     :net_kg,             # necessidade líquida em kg
-    :packages,           # caixas/sacos inteiros a comprar, somados por produto (R3.9); nil se não dá para calcular
+    :packages,           # caixas/sacos inteiros a comprar (R4.4); nil se a compra sai no volume
     :loose_kg,           # kg além das caixas, dos produtos comprados em fração (R3.9: "2 caixas e 5 kg")
     :loose_units,        # unidades além das caixas, da fruta em unidade comprada em fração (R3.10: "2 cx e 20 un")
     :net_packages,       # líquido em caixas, antes do arredondamento (para a tela)
@@ -29,6 +28,9 @@ class PurchasePlanner
       end
     end
   end
+
+  # Processado e in natura na mesma compra: não está confirmado se é uma conta só (pauta 4.16), então não vira caixa.
+  def self.mixed?(need) = need.processed_quantity.positive? && need.raw_quantity.positive?
 
   def initialize(company:)
     @company = company
@@ -76,12 +78,12 @@ class PurchasePlanner
     end
   end
 
-  # O volume total de cada matéria-prima (esteira simplificada, passo 3): processado vezes o fator, in natura como veio.
+  # O volume total de cada matéria-prima (processado vezes o fator, in natura como veio) e as caixas dele.
   def finalize(raw_needs, purchase_dates)
     purchase_dates.index_with do |date|
       raw_needs[date].map do |(raw_material, unit), need|
         kg = need[:breakdown].sum { |b| line_kg(b.product, unit, b.quantity) }
-        Need.new(
+        boxed = Need.new(
           raw_material: raw_material, unit: unit,
           processed_quantity: need[:processed], raw_quantity: need[:raw], ready: {},
           kg: kg, stock_kg: 0, net_kg: kg,
@@ -89,8 +91,18 @@ class PurchasePlanner
           missing_factor: need[:missing_factor],
           breakdown: need[:breakdown]
         )
+        boxed.with(packages: packages_for(boxed))
       end.sort_by { |need| [ need.raw_material.supplier&.name.to_s, need.raw_material.name, need.unit ] }
     end
+  end
+
+  # Caixas (ou sacos) inteiros, sempre para cima, uma vez por matéria-prima e compra (R4.4). Sem peso (ou unidades)
+  # por embalagem, sem fator ou com processado e in natura juntos, nil.
+  def packages_for(need)
+    content = need.raw_material.package_content(need.unit)
+    return nil if content.nil? || need.missing_factor || self.class.mixed?(need)
+
+    (need.net_kg / content).ceil
   end
 
   # Mesmo kg que add_quantity soma para a linha: in natura e unidade diferente de kg entram como estão; processado em

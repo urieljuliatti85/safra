@@ -7,6 +7,15 @@ module ApplicationHelper
 
   def need_text(need) = Formatting.need_text(need)
 
+  # Por que a compra desta matéria-prima não saiu em caixas (ou tem conta incompleta).
+  def purchase_note(need)
+    return "sem fator ou unidade diferente de kg" if need.missing_factor
+    return if need.packages
+    return "processado e in natura juntos: caixas a confirmar" if need.raw_material.package_content(need.unit) && PurchasePlanner.mixed?(need)
+
+    "sem kg por embalagem" if need.unit == "kg" && need.raw_material.missing_package_weight?
+  end
+
   def plural(count, singular, plural_form)
     "#{count} #{count == 1 ? singular : plural_form}"
   end

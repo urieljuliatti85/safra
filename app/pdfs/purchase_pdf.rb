@@ -17,7 +17,7 @@ class PurchasePdf < BasePdf
       rows = needs.map do |n|
         [ n.raw_material.name, Formatting.need_text(n) ]
       end
-      table [ "MATÉRIA-PRIMA", "VOLUME TOTAL" ], rows, widths: { 1 => 120 }, right: [ 1 ], big: 1
+      table [ "MATÉRIA-PRIMA", "COMPRAR" ], rows, widths: { 1 => 120 }, right: [ 1 ], big: 1
     end
   end
 end

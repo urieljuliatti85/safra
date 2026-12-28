@@ -152,8 +152,8 @@ class ScreensTest < ActionDispatch::IntegrationTest
     get purchases_path(date: "2026-10-13")
     assert_response :success
     assert_select "textarea[aria-label='Texto do pedido para Fornecedor B']", /\*Fornecedor B · compra 13\/10\*/
-    # MVP (esteira simplificada): a relação traz o volume total de cada matéria-prima, sem caixas.
-    assert_select "textarea[aria-label^='Texto do pedido para']", /: \d+(,\d+)? (kg|un)/
+    # Em caixas ou sacos quando há peso por embalagem (R4.4); sem ele, no volume.
+    assert_select "textarea[aria-label^='Texto do pedido para']", /: \d+(,\d+)? (cx|sc|kg|un)/
   end
 
   test "programação por dia de entrega" do

@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Fruta pedida por unidade na compra: no MVP (esteira simplificada) entra no volume total em unidades, sem caixas;
+# Fruta pedida por unidade na compra: com unidades por caixa sai em caixas inteiras (R3.10, R4.4);
 # sem as unidades por caixa cadastradas, a Conferência avisa.
 class PurchasePlannerUnitsTest < ActiveSupport::TestCase
   DELIVERY = Date.new(2026, 10, 15)
@@ -21,12 +21,12 @@ class PurchasePlannerUnitsTest < ActiveSupport::TestCase
     PurchasePlanner.new(company: company).call.purchases.values.flatten.find { |n| n.raw_material.code == code && n.unit == unit }
   end
 
-  test "laranja pedida por unidade entra no volume total em unidades, sem caixas e sem alerta de fator" do
+  test "laranja pedida por unidade sai em caixas de 100, sem alerta de fator" do
     order(@laranja, 250)
     laranja = need("laranja")
-    assert_nil laranja.packages
+    assert_equal 3, laranja.packages
     assert_not laranja.missing_factor
-    assert_equal "250 un", Formatting.need_text(laranja)
+    assert_equal "3 cx de 100 un", Formatting.need_text(laranja)
   end
 
   test "melancia comprada por unidade: compra as unidades pedidas" do
