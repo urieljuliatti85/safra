@@ -25,7 +25,7 @@ module TourHelper
         text: "Os itens do dia de execução escolhido na Programação, de todos os clientes. Confira e clique em Enviar a Planilha " \
               "de Produção: vira a versão 1. In natura não entra aqui: vai direto para a compra." },
       { path: purchases_path, target: "[data-controller='copy']", title: "5. Compra da CEASA",
-        text: "No dia de compra a lista já vem com o volume total de cada matéria-prima, por fornecedor. Copie o texto para o WhatsApp " \
+        text: "No dia de compra a lista já vem em caixas ou sacos de cada matéria-prima, por fornecedor. Copie o texto para o WhatsApp " \
               "de cada um e clique em Enviar aos fornecedores." },
       { path: production_path, target: "section[aria-label='Estado do envio']", title: "6. Quando o pedido muda",
         text: "Reimporte a planilha ou edite a grade. Produção e compra mostram \"Mudou depois do envio\" item a item: " \

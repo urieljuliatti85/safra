@@ -30,7 +30,7 @@ module GuidesHelper
         "In natura não entra na produção: vai direto para a compra."
       ], "Abrir Produção", production_path),
       GuideStep.new("Compra da CEASA", [
-        "No dia de compra a lista já vem com o volume total de cada matéria-prima, por fornecedor.",
+        "No dia de compra a lista já vem em caixas ou sacos de cada matéria-prima, por fornecedor.",
         "Copie o texto para o WhatsApp de cada fornecedor e clique em Enviar aos fornecedores."
       ], "Abrir Compras", purchases_path),
       GuideStep.new("Pesagem", [
@@ -76,8 +76,7 @@ module GuidesHelper
       ], "Abrir Produção", production_path),
       GuideTopic.new("compras", "Como as compras são calculadas", "A lista da CEASA também é calculada. Ela só é gravada quando você clica em Enviar aos fornecedores.", [
         "Cada linha de pedido vai para a compra do último dia de compra igual ou anterior ao dia de execução dela (sem escolha, a véspera da entrega ou, no preparo no dia, o dia da entrega).",
-        "Volume total: o processado vezes o fator de perda da matéria-prima, mais o in natura como foi pedido. Sem fator, ou em outra unidade (un, maço, caixa), entra sem converter e aparece um alerta.",
-        "A compra não abate o estoque e não arredonda em caixas.",
+        "Volume total: o processado vezes o fator de perda da matéria-prima, mais o in natura como foi pedido. Sem fator, ou em outra unidade (un, maço, caixa), entra sem converter e aparece um alerta. Com peso por caixa ou saco cadastrado, a compra sai em caixas inteiras, arredondadas para cima, sem descontar estoque. Sem peso cadastrado, ou com processado e in natura juntos, sai no volume.",
         "A lista sai por fornecedor, com o texto pronto para o WhatsApp."
       ], "Abrir Compras", purchases_path),
       GuideTopic.new("cadastros", "O que fica em Cadastros", "A importação não cria produto nem cliente. Ela só ensina apelidos.", [

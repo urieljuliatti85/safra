@@ -4,7 +4,7 @@
     <h1 class="page-title">Compras CEASA</h1>
     <% if @date %>
       <% next_date = @purchase_dates.find { |d| d > @date } %>
-      <p class="page-sub">Abastece a produção de <%= weekday_date(@date) %> até <%= next_date ? weekday_date(next_date - 1) : "o fim da semana" %>. Volume total de cada matéria-prima: os processados convertidos pelo fator, mais os pedidos in natura.</p>
+      <p class="page-sub">Abastece a produção de <%= weekday_date(@date) %> até <%= next_date ? weekday_date(next_date - 1) : "o fim da semana" %>. Os processados são convertidos pelo fator e somados aos pedidos in natura. A compra sai em caixas ou sacos inteiros, arredondados para cima, sem descontar estoque.</p>
     <% end %>
   </div>
   <% if @date %>
@@ -40,7 +40,7 @@
           <textarea data-copy-target="source" readonly rows="<%= needs.size + 1 %>" class="whatsapp" aria-label="Texto do pedido para <%= supplier %>"><%= text %></textarea>
         </details>
         <table class="ops-table">
-          <thead><tr><th>Matéria-prima</th><th class="col-qty">Volume total</th><th class="only-desktop">Observação</th></tr></thead>
+          <thead><tr><th>Matéria-prima</th><th class="col-num only-desktop">Volume total</th><th class="col-qty">Comprar</th><th class="only-desktop">Observação</th></tr></thead>
           <tbody>
             <% needs.each do |need| %>
               <tr>
@@ -54,9 +54,11 @@
                     </ul>
                   </details>
                 </td>
+                <% note = purchase_note(need) %>
+                <td class="num-col only-desktop"><%= qty(need.net_kg) %> <%= need.unit %></td>
                 <td class="qty"><%= need_text(need) %></td>
-                <td class="note only-desktop"><% if need.missing_factor %>sem fator ou unidade diferente de kg<% end %></td>
-                <td class="who only-mobile"><% if need.missing_factor %>sem fator ou unidade diferente de kg<% end %></td>
+                <td class="note only-desktop"><%= note %></td>
+                <td class="who only-mobile">volume <%= qty(need.net_kg) %> <%= need.unit %><%= " · #{note}" if note %></td>
               </tr>
             <% end %>
           </tbody>
