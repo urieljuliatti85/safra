@@ -115,7 +115,7 @@ class ScheduleTest < ActionDispatch::IntegrationTest
     line = processed_line_on(Date.new(2026, 10, 14))
     patch schedule_execution_path(line, date: "2026-10-13"), params: { execution_date: "2026-10-19" }
     follow_redirect!
-    assert_match "deve ser um dia da semana do pedido", response.body
+    assert_match "deve ser um dia da semana do pedido ou até 2 dias antes da entrega", response.body
     assert_nil line.reload.execution_date
   end
 

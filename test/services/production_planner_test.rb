@@ -29,9 +29,21 @@ class ProductionPlannerTest < ActiveSupport::TestCase
     ActsAsTenant.with_tenant(company) do
       week = line.delivery_date.beginning_of_week
       assert_not line.update(execution_date: week + 7)
-      assert_not line.update(execution_date: week - 2)
       assert line.update(execution_date: week)
       assert line.update(execution_date: week + 6)
+    end
+  end
+
+  test "dá para adiantar 2 dias, mesmo caindo na semana anterior (R3.12)" do
+    ActsAsTenant.with_tenant(company) do
+      line = OrderLine.where("quantity > 0").first
+      [ Date.new(2026, 10, 12), Date.new(2026, 10, 13) ].each do |delivery| # segunda e terça
+        line.delivery_date = delivery
+        assert line.tap { |l| l.execution_date = delivery - 2 }.valid?
+      end
+      line.delivery_date = Date.new(2026, 10, 12)
+      line.execution_date = Date.new(2026, 10, 9)
+      assert_not line.valid?
     end
   end
 
