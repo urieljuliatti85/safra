@@ -31,9 +31,12 @@ class OrderLine < ApplicationRecord
   # próprio dia da entrega. Os ingredientes de uma mistura seguem o dia do item da mistura.
   def default_execution_on = product&.prepared_on_delivery_day? ? delivery_date : delivery_date - 1
 
-  # Calendário aberto (anotação de 02/12/2026): a semana do pedido, de segunda a domingo (ex.: 12/10 a 18/10). A véspera
-  # de uma entrega de segunda cai na semana anterior e entra também.
-  def execution_options = ((delivery_date.beginning_of_week..delivery_date.end_of_week).to_a | [ default_execution_on ]).sort
+  # Calendário aberto (anotação de 02/12/2026): a semana do pedido, de segunda a domingo (ex.: 12/10 a 18/10). Os 2 dias
+  # antes da entrega entram também quando caem na semana anterior (R3.12).
+  def execution_options
+    week = (delivery_date.beginning_of_week..delivery_date.end_of_week).to_a
+    (week | [ delivery_date - 2, delivery_date - 1, default_execution_on ]).sort
+  end
 
   delegate :customer, to: :order
 
@@ -47,6 +50,6 @@ class OrderLine < ApplicationRecord
   def execution_date_before_delivery
     return if execution_date.nil? || delivery_date.nil? || execution_options.include?(execution_date)
 
-    errors.add(:execution_date, "deve ser um dia da semana do pedido")
+    errors.add(:execution_date, "deve ser um dia da semana do pedido ou até 2 dias antes da entrega")
   end
 end
