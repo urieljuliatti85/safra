@@ -130,7 +130,7 @@ GEM
     hashery (2.1.2)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
-    image_processing (2.2.0)
+    image_processing (2.3.4)
     importmap-rails (2.2.3)
       actionpack (>= 6.0.0)
       activesupport (>= 6.0.0)
@@ -477,7 +477,7 @@ DEPENDENCIES
   bundler-audit
   capybara
   debug
-  image_processing (~> 2.2)
+  image_processing (~> 2.3)
   importmap-rails
   kamal
   pdf-reader (~> 2.12)
